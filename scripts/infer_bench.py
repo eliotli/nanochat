@@ -103,6 +103,8 @@ def main():
     parser.add_argument("--decode-tokens", type=int, default=256, help="Tokens to generate per row")
     parser.add_argument("--batch-sizes", type=str, default="1,8,32,128", help="Comma-separated decode batch sizes")
     parser.add_argument("-t", "--temperature", type=float, default=0.0)
+    parser.add_argument("--compile", action=argparse.BooleanOptionalAction, default=False,
+                        help="torch.compile the model (slow first run)")
     args = parser.parse_args()
 
     device_type = autodetect_device_type()
@@ -112,7 +114,7 @@ def main():
 
     model, tokenizer, meta = load_model(args.source, device, phase="eval", model_tag=args.model_tag, step=args.step)
     config = model.config
-    engine = Engine(model, tokenizer)
+    engine = Engine(model, tokenizer, compile_model=args.compile, fuse_qkv=True)
 
     # Clamp the prompt so prompt + decode fits in the training context
     max_prompt = config.sequence_len - args.decode_tokens
